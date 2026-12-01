@@ -1,0 +1,1 @@
+import{j as e}from"./index-Dow0VRtq.js";function n({className:o,src:r,children:t}){return e.jsxs("div",{className:o,children:[e.jsx("video",{src:r,autoPlay:!0,muted:!0,loop:!0,playsInline:!0,preload:"none"}),t]})}export{n as V};
