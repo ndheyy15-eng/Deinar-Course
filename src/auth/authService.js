@@ -24,3 +24,8 @@ export async function saveLessonBooking(booking) {
   const { saveLessonBooking: saveBooking } = await import("./supabaseService.js");
   return saveBooking(booking);
 }
+
+export async function getBookedLessonTimes(date) {
+  const { getBookedLessonTimes: loadTimes } = await import("./supabaseService.js");
+  return loadTimes(date);
+}

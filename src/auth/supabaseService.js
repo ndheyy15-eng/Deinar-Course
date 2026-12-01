@@ -92,6 +92,18 @@ export async function saveLessonBooking(booking) {
     .select("id")
     .single();
 
+  if (error?.code === "23505") {
+    throw new Error("That time slot was just booked by someone else. Please choose another available time.");
+  }
   if (error) throw error;
   return data.id;
+}
+
+export async function getBookedLessonTimes(date) {
+  const { error, data } = await getSupabaseClient().rpc("get_booked_lesson_times", {
+    p_session_date: date,
+  });
+
+  if (error) throw error;
+  return data.map(({ session_time: time }) => time.slice(0, 5));
 }

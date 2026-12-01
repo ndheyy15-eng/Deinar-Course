@@ -1,14 +1,16 @@
 import { ArrowLeft, ArrowRight, CalendarDays, MapPin, Video } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { getBookedLessonTimes } from "../auth/authService.js";
 import { useStudent } from "../context/StudentContext.jsx";
 import { getSubject } from "../data/courses.js";
 
 const locations = [
-  { value: "subang-district", label: "Subang District", mode: "Offline" },
-  { value: "subang-regency", label: "Another district in Subang Regency", mode: "Online" },
-  { value: "outside-regency", label: "Outside Subang Regency", mode: "Online" },
+  { value: "subang-district", label: "Subang District", modes: ["Offline", "Online"] },
+  { value: "subang-regency", label: "Another district in Subang Regency", modes: ["Online"] },
+  { value: "outside-regency", label: "Outside Subang Regency", modes: ["Online"] },
 ];
+const sessionTimes = Array.from({ length: 9 }, (_, index) => `${String(index + 10).padStart(2, "0")}:00`);
 
 function getLocalDate() {
   const date = new Date();
@@ -28,12 +30,41 @@ export default function CourseDetailPage() {
     description: "",
     address: "",
     location: "",
+    meetingMode: "",
     date: "",
     time: "",
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [bookedTimes, setBookedTimes] = useState([]);
+  const [availabilityError, setAvailabilityError] = useState("");
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const selectedLocation = locations.find((location) => location.value === values.location);
+  const availableModes = selectedLocation?.modes ?? [];
+
+  useEffect(() => {
+    if (!values.date) {
+      setBookedTimes([]);
+      setAvailabilityError("");
+      setAvailabilityLoading(false);
+      return undefined;
+    }
+
+    let active = true;
+    setAvailabilityLoading(true);
+    setAvailabilityError("");
+    getBookedLessonTimes(values.date).then((times) => {
+      if (active) setBookedTimes(times);
+    }).catch((loadError) => {
+      if (active) setAvailabilityError(loadError.message || "Could not load available session times.");
+    }).finally(() => {
+      if (active) setAvailabilityLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [values.date]);
 
   if (!subject || !selectedLevel) {
     return (
@@ -49,11 +80,32 @@ export default function CourseDetailPage() {
     setValues((current) => ({ ...current, [field]: value }));
   }
 
+  function updateLocation(value) {
+    const location = locations.find((item) => item.value === value);
+    setValues((current) => ({
+      ...current,
+      location: value,
+      meetingMode: location?.modes.length === 1 ? location.modes[0] : "",
+    }));
+  }
+
+  function updateDate(value) {
+    setValues((current) => ({ ...current, date: value, time: "" }));
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
     if (!student.authenticated || student.authProvider !== "supabase" || !student.profile) {
       setError("Sign in with your Supabase account and complete your profile before saving a booking.");
+      return;
+    }
+    if (availabilityLoading) {
+      setError("Please wait while available session times are loading.");
+      return;
+    }
+    if (availabilityError || bookedTimes.includes(values.time)) {
+      setError(availabilityError || "That time is no longer available. Please choose another time.");
       return;
     }
 
@@ -62,7 +114,6 @@ export default function CourseDetailPage() {
       ...values,
       subject: subject.name,
       level: selectedLevel,
-      meetingMode: selectedLocation.mode,
       locationLabel: selectedLocation.label,
     };
     try {
@@ -70,6 +121,11 @@ export default function CourseDetailPage() {
       navigate("/payment", { state: { booking, bookingId } });
     } catch (saveError) {
       setError(saveError.message || "Could not save your booking. Please try again.");
+      if (saveError.message?.includes("just booked")) {
+        getBookedLessonTimes(values.date).then(setBookedTimes).catch((loadError) => {
+          setAvailabilityError(loadError.message || "Could not refresh available session times.");
+        });
+      }
     } finally {
       setBusy(false);
     }
@@ -107,14 +163,23 @@ export default function CourseDetailPage() {
             <label htmlFor="student-address">Full address</label>
             <input id="student-address" name="address" value={values.address} onChange={(event) => update("address", event.target.value)} placeholder="Street, neighborhood, and nearby landmark" required maxLength={250} autoComplete="street-address" />
             <label htmlFor="student-location">District / area</label>
-            <select id="student-location" name="location" value={values.location} onChange={(event) => update("location", event.target.value)} required>
+            <select id="student-location" name="location" value={values.location} onChange={(event) => updateLocation(event.target.value)} required>
               <option value="" disabled>Select your district or area</option>
               {locations.map((location) => <option key={location.value} value={location.value}>{location.label}</option>)}
             </select>
-            {selectedLocation && (
+            {selectedLocation && availableModes.length > 1 && (
+              <>
+                <label htmlFor="meeting-mode">Meeting format</label>
+                <select id="meeting-mode" name="meetingMode" value={values.meetingMode} onChange={(event) => update("meetingMode", event.target.value)} required>
+                  <option value="" disabled>Select online or offline</option>
+                  {availableModes.map((mode) => <option key={mode} value={mode}>{mode}</option>)}
+                </select>
+              </>
+            )}
+            {selectedLocation && values.meetingMode && (
               <div className="meeting-mode" aria-live="polite">
-                {selectedLocation.mode === "Offline" ? <MapPin size={18} /> : <Video size={18} />}
-                <span><strong>{selectedLocation.mode} session</strong><small>{selectedLocation.mode === "Offline" ? "Available for addresses in Subang District." : "Available for addresses outside Subang District."}</small></span>
+                {values.meetingMode === "Offline" ? <MapPin size={18} /> : <Video size={18} />}
+                <span><strong>{values.meetingMode} session</strong><small>{values.meetingMode === "Offline" ? "Available for addresses in Subang District." : "Available for all areas."}</small></span>
               </div>
             )}
           </section>
@@ -127,21 +192,21 @@ export default function CourseDetailPage() {
             <div className="booking-schedule">
               <div>
                 <label htmlFor="meeting-date">Date</label>
-                <input id="meeting-date" name="date" type="date" min={getLocalDate()} value={values.date} onChange={(event) => update("date", event.target.value)} required />
+                <input id="meeting-date" name="date" type="date" min={getLocalDate()} value={values.date} onChange={(event) => updateDate(event.target.value)} required />
               </div>
               <div>
                 <label htmlFor="meeting-time">Time</label>
-                <select id="meeting-time" name="time" value={values.time} onChange={(event) => update("time", event.target.value)} required>
-                  <option value="" disabled>Select a time</option>
-                  <option value="09:00">9:00 AM</option>
-                  <option value="11:00">11:00 AM</option>
-                  <option value="13:00">1:00 PM</option>
-                  <option value="15:00">3:00 PM</option>
-                  <option value="19:00">7:00 PM</option>
+                <select id="meeting-time" name="time" value={values.time} onChange={(event) => update("time", event.target.value)} required disabled={!values.date || availabilityLoading || Boolean(availabilityError)}>
+                  <option value="" disabled>{!values.date ? "Select a date first" : availabilityLoading ? "Loading available times..." : "Select an available time"}</option>
+                  {sessionTimes.filter((time) => !bookedTimes.includes(time)).map((time) => (
+                    <option key={time} value={time}>{new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(new Date(`2000-01-01T${time}:00`))}</option>
+                  ))}
                 </select>
               </div>
             </div>
-            <p className="booking-note"><CalendarDays size={15} /> Your session time will be confirmed before the meeting.</p>
+            {availabilityError
+              ? <p className="form-error" role="alert">{availabilityError}</p>
+              : <p className="booking-note"><CalendarDays size={15} /> Available session times are 10:00 AM to 6:00 PM.</p>}
           </section>
 
           {error && <p className="form-error" role="alert">{error} <Link to="/login">Log in</Link></p>}
