@@ -58,42 +58,47 @@ export function StudentProvider({ children }) {
     let supabaseSubscription;
 
     async function restoreSession() {
-      if (student.authProvider === "supabase" && hasSupabaseConfig()) {
-        const client = await getSupabaseClient();
-        if (!active) return;
+      if (!hasSupabaseConfig()) {
+        setStudent((current) => ({ ...current, authenticated: false, authProvider: null, userId: null }));
+        return;
+      }
 
-        const { data } = client.auth.onAuthStateChange((event, session) => {
-          if (!active) return;
-          if (event === "SIGNED_OUT") {
-            setStudent((current) => ({ ...current, authenticated: false, authProvider: null, userId: null, profile: null }));
-          } else if (session?.user?.email) {
-            setStudent((current) => ({
-              ...current,
-              authenticated: true,
-              email: session.user.email,
-              authProvider: "supabase",
-              userId: session.user.id,
-              profile: current.userId === session.user.id ? current.profile : null,
-            }));
-          }
-        });
-        supabaseSubscription = data.subscription;
+      const client = await getSupabaseClient();
+      if (!active) return;
 
-        const { data: { user }, error } = await client.auth.getUser();
+      const { data } = client.auth.onAuthStateChange((event, session) => {
         if (!active) return;
-        if (error) {
-          console.error("Could not restore Supabase session.", error);
+        if (event === "SIGNED_OUT") {
           setStudent((current) => ({ ...current, authenticated: false, authProvider: null, userId: null, profile: null }));
-        } else if (user?.email) {
+        } else if (session?.user?.email) {
           setStudent((current) => ({
             ...current,
             authenticated: true,
-            email: user.email,
+            email: session.user.email,
             authProvider: "supabase",
-            userId: user.id,
-            profile: current.userId === user.id ? current.profile : null,
+            userId: session.user.id,
+            profile: current.userId === session.user.id ? current.profile : null,
           }));
         }
+      });
+      supabaseSubscription = data.subscription;
+
+      const { data: { user }, error } = await client.auth.getUser();
+      if (!active) return;
+      if (error) {
+        console.error("Could not restore Supabase session.", error);
+        setStudent((current) => ({ ...current, authenticated: false, authProvider: null, userId: null, profile: null }));
+      } else if (user?.email) {
+        setStudent((current) => ({
+          ...current,
+          authenticated: true,
+          email: user.email,
+          authProvider: "supabase",
+          userId: user.id,
+          profile: current.userId === user.id ? current.profile : null,
+        }));
+      } else {
+        setStudent((current) => ({ ...current, authenticated: false, authProvider: null, userId: null, profile: null }));
       }
     }
 
@@ -105,7 +110,7 @@ export function StudentProvider({ children }) {
       active = false;
       supabaseSubscription?.unsubscribe();
     };
-  }, [student.authProvider]);
+  }, []);
 
   useEffect(() => {
     if (!student.authenticated || student.authProvider !== "supabase" || !student.userId) return undefined;
@@ -157,6 +162,18 @@ export function StudentProvider({ children }) {
           userId: data.user.id,
         }));
         return true;
+      },
+      async requestPasswordReset(email) {
+        const client = await getSupabaseClient();
+        const { error } = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/login`,
+        });
+        if (error) throw error;
+      },
+      async updatePassword(password) {
+        const client = await getSupabaseClient();
+        const { error } = await client.auth.updateUser({ password });
+        if (error) throw error;
       },
       async logout() {
         const provider = student.authProvider;
