@@ -1,28 +1,6 @@
 import { classifySignUp } from "../lib/authDiagnostics.js";
 import { getSupabaseClient } from "../lib/supabaseClient.js";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
-
-let supabase;
-
-export function getSupabaseClient() {
-  if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error("Supabase authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.");
-  }
-
-  if (!supabase) {
-    supabase = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: {
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-        persistSession: true,
-      },
-    });
-  }
-  return supabase;
-}
-
 export async function getSupabaseUser() {
   const { data: { user }, error } = await getSupabaseClient().auth.getUser();
   if (error) throw error;
