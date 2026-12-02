@@ -1,14 +1,6 @@
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
+import { getSupabaseClient, getSupabaseProjectRef, hasSupabaseConfig } from "../lib/supabaseClient.js";
 
-export function hasSupabaseConfig() {
-  return Boolean(supabaseUrl && supabaseAnonKey);
-}
-
-export async function getSupabaseClient() {
-  const { getSupabaseClient: createConfiguredClient } = await import("./supabaseService.js");
-  return createConfiguredClient();
-}
+export { getSupabaseClient, hasSupabaseConfig };
 
 export async function loadStudentProfile(userId) {
   const { loadStudentProfile: loadProfile } = await import("./supabaseService.js");
@@ -29,3 +21,5 @@ export async function getBookedLessonTimes(date) {
   const { getBookedLessonTimes: loadTimes } = await import("./supabaseService.js");
   return loadTimes(date);
 }
+
+export { getSupabaseProjectRef };

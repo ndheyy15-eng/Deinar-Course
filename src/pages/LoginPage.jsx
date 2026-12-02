@@ -79,9 +79,9 @@ export default function LoginPage() {
       if (!normalizedEmail) return;
 
       if (mode === "signup") {
-        const authenticated = await createEmailAccount(normalizedEmail, password);
-        if (!authenticated) {
-          setMessage("Account created. Check your email to confirm it before logging in.");
+        const result = await createEmailAccount(normalizedEmail, password);
+        if (result.status === "needs-email-confirmation") {
+          setMessage("Supabase requires email confirmation for this signup. Check the project and signup response if confirmation is meant to be disabled.");
         }
       } else {
         await loginWithEmail(normalizedEmail, password);

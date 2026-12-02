@@ -6,6 +6,8 @@ import {
   saveLessonBooking,
   saveStudentProfile,
 } from "../auth/authService.js";
+import { classifySignUp } from "../lib/authDiagnostics.js";
+import { getSupabaseProjectRef } from "../lib/supabaseClient.js";
 
 const STORAGE_KEY = "deinar-course-student";
 const initialStudentState = {
@@ -147,21 +149,28 @@ export function StudentProvider({ children }) {
       },
       async createEmailAccount(email, password) {
         const client = await getSupabaseClient();
-        const { data, error } = await client.auth.signUp({ email, password });
-        if (error) throw error;
-        if (!data.user?.email) throw new Error("Supabase returned no user after account creation.");
-        if (!data.session) {
-          setStudent((current) => ({ ...current, email: data.user.email }));
-          return false;
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: `${window.location.origin}/login` },
+        });
+        const result = classifySignUp(data, error);
+        console.info("[Supabase Auth] signup result", { status: result.status, projectRef: getSupabaseProjectRef() });
+
+        if (result.status === "error" || result.status === "unknown") throw result.error;
+        if (result.status === "needs-email-confirmation") {
+          setStudent((current) => ({ ...current, email: result.user.email }));
+          return result;
         }
+
         setStudent((current) => ({
           ...current,
           authenticated: true,
-          email: data.user.email,
+          email: result.user.email,
           authProvider: "supabase",
-          userId: data.user.id,
+          userId: result.user.id,
         }));
-        return true;
+        return result;
       },
       async requestPasswordReset(email) {
         const client = await getSupabaseClient();
