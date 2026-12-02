@@ -31,6 +31,23 @@ function PublicLayout() {
   );
 }
 
+function ProtectedBooking() {
+  const { student } = useStudent();
+  const location = useLocation();
+
+  if (!student.authenticated) {
+    return (
+      <Navigate
+        to="/login"
+        state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+        replace
+      />
+    );
+  }
+
+  return <CourseDetailPage />;
+}
+
 function ProtectedProfile() {
   const { student } = useStudent();
   if (!student.authenticated) return <Navigate to="/login" replace />;
@@ -61,7 +78,7 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/courses" element={<CourseCatalogPage />} />
-          <Route path="/booking/:subjectId/:level" element={<CourseDetailPage />} />
+          <Route path="/booking/:subjectId/:level" element={<ProtectedBooking />} />
           <Route path="/payment" element={<PaymentPendingPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

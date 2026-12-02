@@ -3,10 +3,14 @@ import { Link } from "react-router-dom";
 import ViewportVideo from "./ViewportVideo.jsx";
 
 export default function CourseCard({ course, compact = false }) {
+  const subjectId = course.category.toLowerCase();
+  const level = course.level.split(" / ")[0].toLowerCase();
+
   return (
     <Link
       className={`course-tile ${compact ? "course-tile-compact" : ""}`}
-      to={`/courses?category=${course.category.toLowerCase()}`}
+      to={`/booking/${subjectId}/${level}`}
+      aria-label={`Book ${course.title}`}
     >
       {course.video ? (
         <ViewportVideo className="course-tile-visual video-visual" src={course.video}>
@@ -32,7 +36,7 @@ export default function CourseCard({ course, compact = false }) {
         {!compact && <p>{course.description}</p>}
         <div className="tile-footer">
           <span><Clock3 size={14} /> {course.duration}</span>
-          <span className="tile-link">View class options <ArrowUpRight size={15} /></span>
+          <span className="tile-link">Book this class <ArrowUpRight size={15} /></span>
         </div>
       </div>
     </Link>

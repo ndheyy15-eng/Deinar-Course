@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, GraduationCap, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useStudent } from "../context/StudentContext.jsx";
 
 function getInitialMode() {
@@ -23,6 +23,7 @@ export default function LoginPage() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState(getInitialMode);
+  const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -31,9 +32,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (student.authenticated && mode !== "update-password") {
-      navigate(student.profile ? "/dashboard" : "/profile", { replace: true });
+      navigate(location.state?.from || (student.profile ? "/dashboard" : "/profile"), { replace: true });
     }
-  }, [navigate, mode, student.authenticated, student.profile]);
+  }, [location.state, mode, navigate, student.authenticated, student.profile]);
 
   function validateEmail() {
     const normalizedEmail = email.trim();
