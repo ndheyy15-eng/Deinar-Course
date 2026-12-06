@@ -13,15 +13,16 @@ const PaymentPendingPage = lazy(() => import("./pages/PaymentPendingPage.jsx"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage.jsx"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
 const AdminPage = lazy(() => import("./pages/AdminPage.jsx"));
+const AdminStudentDetailPage = lazy(() => import("./pages/AdminStudentDetailPage.jsx"));
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
-
-  useEffect(() => {
-    if (!hash) window.scrollTo(0, 0);
-  }, [pathname, hash]);
-
+  useEffect(() => { if (!hash) window.scrollTo(0, 0); }, [pathname, hash]);
   return null;
+}
+
+function PublicLayout() {
+  return <><SiteHeader /><Outlet /></>;
 }
 
 function RedirectAdminsToAdmin() {
@@ -30,90 +31,52 @@ function RedirectAdminsToAdmin() {
 
   useEffect(() => {
     let active = true;
-
     if (!student.authenticated) {
       setAdminStatus("not-admin");
       return () => { active = false; };
     }
-
     setAdminStatus("checking");
-    async function checkAdmin() {
-      try {
-        const { data: isAdmin, error } = await getSupabaseClient().rpc("is_admin");
-        if (error) throw error;
-        if (active) setAdminStatus(isAdmin === true ? "admin" : "not-admin");
-      } catch (error) {
-        console.error("Could not check admin role for route redirect.", error);
-        if (active) setAdminStatus("not-admin");
-      }
-    }
-
-    checkAdmin();
+    getSupabaseClient().rpc("is_admin").then(({ data, error }) => {
+      if (error) throw error;
+      if (active) setAdminStatus(data === true ? "admin" : "not-admin");
+    }).catch((error) => {
+      console.error("Could not check admin role for route redirect.", error);
+      if (active) setAdminStatus("not-admin");
+    });
     return () => { active = false; };
   }, [student.authenticated, student.userId]);
 
-  if (student.authenticated && adminStatus === "checking") {
-    return <main className="route-loading" role="status">Checking account access...</main>;
-  }
-  if (student.authenticated && adminStatus === "admin") {
-    return <Navigate to="/admin" replace />;
-  }
+  if (student.authenticated && adminStatus === "checking") return <main className="route-loading" role="status">Checking account access...</main>;
+  if (student.authenticated && adminStatus === "admin") return <Navigate to="/admin" replace />;
   return <Outlet />;
-}
-
-function PublicLayout() {
-  return (
-    <>
-      <SiteHeader />
-      <Outlet />
-    </>
-  );
 }
 
 function ProtectedBooking() {
   const { student } = useStudent();
   const location = useLocation();
-
   if (!student.authenticated) {
-    return (
-      <Navigate
-        to="/login"
-        state={{ from: `${location.pathname}${location.search}${location.hash}` }}
-        replace
-      />
-    );
+    return <Navigate to="/login" state={{ from: `${location.pathname}${location.search}${location.hash}` }} replace />;
   }
-
   return <CourseDetailPage />;
 }
 
 function ProtectedProfile() {
   const { student } = useStudent();
   if (!student.authenticated) return <Navigate to="/login" replace />;
-  return (
-    <DashboardLayout>
-      <ProfilePage />
-    </DashboardLayout>
-  );
+  return <DashboardLayout><ProfilePage /></DashboardLayout>;
 }
 
 function ProtectedDashboard() {
   const { student } = useStudent();
   if (!student.authenticated) return <Navigate to="/login" replace />;
   if (!student.profile) return <Navigate to="/profile" replace />;
-  return (
-    <DashboardLayout>
-      <DashboardPage />
-    </DashboardLayout>
-  );
+  return <DashboardLayout><DashboardPage /></DashboardLayout>;
 }
 
 function ProtectedAdmin() {
   const [access, setAccess] = useState("checking");
-
   useEffect(() => {
     let active = true;
-
     async function verifyAdmin() {
       try {
         const client = getSupabaseClient();
@@ -123,7 +86,6 @@ function ProtectedAdmin() {
           if (active) setAccess("denied");
           return;
         }
-
         const { data: isAdmin, error: roleError } = await client.rpc("is_admin");
         if (roleError) throw roleError;
         if (active) setAccess(isAdmin === true ? "allowed" : "denied");
@@ -132,16 +94,12 @@ function ProtectedAdmin() {
         if (active) setAccess("denied");
       }
     }
-
     verifyAdmin();
     return () => { active = false; };
   }, []);
-
-  if (access === "checking") {
-    return <main className="route-loading" role="status">Checking administrator access...</main>;
-  }
+  if (access === "checking") return <main className="route-loading" role="status">Checking administrator access...</main>;
   if (access !== "allowed") return <Navigate to="/" replace />;
-  return <AdminPage />;
+  return <Outlet />;
 }
 
 export default function App() {
@@ -161,7 +119,10 @@ export default function App() {
           <Route path="/profile" element={<ProtectedProfile />} />
           <Route path="/dashboard" element={<ProtectedDashboard />} />
         </Route>
-        <Route path="/admin" element={<ProtectedAdmin />} />
+        <Route path="/admin" element={<ProtectedAdmin />}>
+          <Route index element={<AdminPage />} />
+          <Route path="students/:studentId" element={<AdminStudentDetailPage />} />
+        </Route>
       </Routes>
     </Suspense>
   );
