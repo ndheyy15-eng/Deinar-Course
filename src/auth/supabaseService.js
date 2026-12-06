@@ -57,6 +57,7 @@ export async function saveLessonBooking(booking) {
     .from("lesson_bookings")
     .insert({
       user_id: user.id,
+      full_name: booking.fullName,
       subject: booking.subject,
       level: booking.level,
       lesson_topic: booking.lesson,
