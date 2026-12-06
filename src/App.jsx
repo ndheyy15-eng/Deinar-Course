@@ -24,6 +24,43 @@ function ScrollToTop() {
   return null;
 }
 
+function RedirectAdminsToAdmin() {
+  const { student } = useStudent();
+  const [adminStatus, setAdminStatus] = useState("checking");
+
+  useEffect(() => {
+    let active = true;
+
+    if (!student.authenticated) {
+      setAdminStatus("not-admin");
+      return () => { active = false; };
+    }
+
+    setAdminStatus("checking");
+    async function checkAdmin() {
+      try {
+        const { data: isAdmin, error } = await getSupabaseClient().rpc("is_admin");
+        if (error) throw error;
+        if (active) setAdminStatus(isAdmin === true ? "admin" : "not-admin");
+      } catch (error) {
+        console.error("Could not check admin role for route redirect.", error);
+        if (active) setAdminStatus("not-admin");
+      }
+    }
+
+    checkAdmin();
+    return () => { active = false; };
+  }, [student.authenticated, student.userId]);
+
+  if (student.authenticated && adminStatus === "checking") {
+    return <main className="route-loading" role="status">Checking account access...</main>;
+  }
+  if (student.authenticated && adminStatus === "admin") {
+    return <Navigate to="/admin" replace />;
+  }
+  return <Outlet />;
+}
+
 function PublicLayout() {
   return (
     <>
@@ -97,9 +134,7 @@ function ProtectedAdmin() {
     }
 
     verifyAdmin();
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
   if (access === "checking") {
@@ -114,16 +149,18 @@ export default function App() {
     <Suspense fallback={<main className="route-loading" role="status">Loading page...</main>}>
       <ScrollToTop />
       <Routes>
-        <Route element={<PublicLayout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/courses" element={<CourseCatalogPage />} />
-          <Route path="/booking/:subjectId/:level" element={<ProtectedBooking />} />
-          <Route path="/payment" element={<PaymentPendingPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+        <Route element={<RedirectAdminsToAdmin />}>
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/courses" element={<CourseCatalogPage />} />
+            <Route path="/booking/:subjectId/:level" element={<ProtectedBooking />} />
+            <Route path="/payment" element={<PaymentPendingPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+          <Route path="/profile" element={<ProtectedProfile />} />
+          <Route path="/dashboard" element={<ProtectedDashboard />} />
         </Route>
-        <Route path="/profile" element={<ProtectedProfile />} />
-        <Route path="/dashboard" element={<ProtectedDashboard />} />
         <Route path="/admin" element={<ProtectedAdmin />} />
       </Routes>
     </Suspense>

@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, GraduationCap, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { getSupabaseClient } from "../auth/authService.js";
 import { useStudent } from "../context/StudentContext.jsx";
 
 function getInitialMode() {
@@ -31,9 +32,24 @@ export default function LoginPage() {
   }, [student.email]);
 
   useEffect(() => {
-    if (student.authenticated && mode !== "update-password") {
-      navigate(location.state?.from || (student.profile ? "/dashboard" : "/profile"), { replace: true });
+    if (!student.authenticated || mode === "update-password") return undefined;
+
+    let active = true;
+    async function redirectAfterLogin() {
+      try {
+        const { data: isAdmin, error: roleError } = await getSupabaseClient().rpc("is_admin");
+        if (roleError) throw roleError;
+        if (active) {
+          navigate(isAdmin === true ? "/admin" : (location.state?.from || (student.profile ? "/dashboard" : "/profile")), { replace: true });
+        }
+      } catch (roleError) {
+        console.error("Could not check admin role after login.", roleError);
+        if (active) navigate(location.state?.from || (student.profile ? "/dashboard" : "/profile"), { replace: true });
+      }
     }
+
+    redirectAfterLogin();
+    return () => { active = false; };
   }, [location.state, mode, navigate, student.authenticated, student.profile]);
 
   function validateEmail() {
@@ -125,13 +141,13 @@ export default function LoginPage() {
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           {!isRecovery && <>
             <label htmlFor="login-email">Email</label>
-            <div className="input-with-icon"><Mail size={17} /><input id="login-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required /></div>
+            <div className="input-with-icon"><Mail size={17} /><input id="login-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} /></div>
           </>}
           {!isReset && <>
             <div className="password-label"><label htmlFor="login-password">{isRecovery ? "New password" : "Password"}</label>
               {!isRecovery && !isSignup && !isReset && <button className="auth-text-button" type="button" onClick={() => changeMode("reset-password")}>Forgot password?</button>}
             </div>
-            <div className="input-with-icon"><LockKeyhole size={17} /><input id="login-password" type="password" autoComplete={isRecovery || isSignup ? "new-password" : "current-password"} placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={6} /></div>
+            <div className="input-with-icon"><LockKeyhole size={17} /><input id="login-password" type="password" autoComplete={isRecovery || isSignup ? "new-password" : "current-password"} placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} /></div>
           </>}
           {error && <p className="form-error" role="alert">{error}</p>}
           {message && <p className="auth-lead" role="status">{message}</p>}
