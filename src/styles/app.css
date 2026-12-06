@@ -334,3 +334,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .dashboard-welcome { flex-direction: column; align-items: flex-start; }
   .welcome-stamp { display: none; }
 }
+
+/* --- Tambahan Perbaikan UI untuk Form, Katalog, dan Dashboard --- */
+
+/* Perbaikan Form Booking / Pendaftaran */
+.booking-section, .payment-card, .payment-booking-card { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; }
+.auth-form input, .catalog-search input, .input-with-icon input { color: #e7edf5 !important; background: transparent !important; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 15px; }
+
+/* Perbaikan Susunan Teks Beranda / Katalog / Dashboard agar tidak menempel */
+.course-tile-body h3, .student-progress-main h3, .auth-card h1 { margin-bottom: 6px; }
+.tile-footer { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 12px; }
+
+/* Perbaikan Grid Katalog dan Halaman Detail */
+.catalog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.student-schedule-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(203,213,225,0.08); }
+
+/* Penyesuaian Responsif */
+@media (max-width: 768px) {
+  .catalog-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: 1fr; }
+}
