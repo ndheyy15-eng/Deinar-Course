@@ -4,6 +4,7 @@ import { getSupabaseClient } from "./auth/authService.js";
 import { useStudent } from "./context/StudentContext.jsx";
 import SiteHeader from "./components/SiteHeader.jsx";
 import DashboardLayout from "./components/DashboardLayout.jsx";
+import AdminLogoutButton from "./components/AdminLogoutButton.jsx";
 
 const HomePage = lazy(() => import("./pages/HomePage.jsx"));
 const LoginPage = lazy(() => import("./pages/LoginPage.jsx"));
@@ -99,7 +100,7 @@ function ProtectedAdmin() {
   }, []);
   if (access === "checking") return <main className="route-loading" role="status">Checking administrator access...</main>;
   if (access !== "allowed") return <Navigate to="/" replace />;
-  return <Outlet />;
+  return <><AdminLogoutButton /><Outlet /></>;
 }
 
 export default function App() {
