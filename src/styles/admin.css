@@ -1,0 +1,43 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+.admin-page { min-height: 100vh; padding: 38px max(20px,calc((100% - 1180px)/2)) 70px; background: radial-gradient(ellipse at 50% 0,rgba(55,103,150,.22),transparent 45%),linear-gradient(145deg,#071426,#101c2a 56%,#090b0f); color: #e7edf5; }
+.admin-header { max-width: 1180px; margin: 0 auto 30px; }
+.admin-back-link { display: inline-flex; align-items: center; gap: 7px; color: #b8c5d4; font-size: 11px; }
+.admin-back-link:hover { color: #fff; }
+.admin-badge { display: flex; width: fit-content; align-items: center; gap: 6px; margin-top: 37px; padding: 7px 10px; border: 1px solid rgba(143,180,223,.3); border-radius: 999px; background: rgba(52,91,132,.18); color: #c4d9ef; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.admin-header h1 { margin-top: 15px; font-size: clamp(36px,6vw,58px); letter-spacing: -.06em; }
+.admin-header>p { margin-top: 9px; color: #aab6c5; font-size: 13px; }
+.admin-panel { max-width: 1180px; margin: 0 auto; padding: 24px; border: 1px solid rgba(203,213,225,.15); border-radius: 14px; background: rgba(226,232,240,.035); }
+.admin-panel-heading { display: flex; align-items: end; justify-content: space-between; gap: 15px; }
+.admin-panel-heading h2 { display: flex; align-items: center; gap: 10px; margin-top: 9px; font-size: 23px; letter-spacing: -.035em; }
+.admin-panel-heading h2 span { display: grid; min-width: 25px; height: 25px; place-items: center; padding: 0 6px; border: 1px solid rgba(184,210,239,.2); border-radius: 999px; color: #b8d2ef; font-size: 10px; }
+.admin-refresh,.admin-save { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid rgba(203,213,225,.19); border-radius: 7px; background: rgba(226,232,240,.05); color: #dce5ef; cursor: pointer; font-size: 10px; }
+.admin-refresh:hover,.admin-save:hover:not(:disabled) { border-color: rgba(184,210,239,.5); background: rgba(184,210,239,.1); }
+.admin-refresh:disabled,.admin-save:disabled { cursor: not-allowed; opacity: .55; }
+.admin-search { display: flex; max-width: 450px; min-height: 42px; align-items: center; gap: 9px; margin: 22px 0 12px; padding: 0 12px; border: 1px solid rgba(203,213,225,.17); border-radius: 8px; color: #94a3b5; }
+.admin-search:focus-within { border-color: rgba(143,180,223,.68); }
+.admin-search input { width: 100%; border: 0; outline: 0; background: transparent; color: #e7edf5; font-size: 11px; }
+.admin-search input::placeholder { color: #77869a; }
+.admin-message { margin: 10px 0; padding: 10px 12px; border-radius: 7px; font-size: 11px; }
+.admin-error { border: 1px solid rgba(255,154,154,.25); background: rgba(255,100,100,.08); color: #ffb0b0; }
+.admin-success { border: 1px solid rgba(128,196,164,.22); background: rgba(61,131,96,.1); color: #a8dfbf; }
+.admin-empty { padding: 35px 10px; color: #aab6c5; font-size: 12px; text-align: center; }
+.admin-table-wrap { overflow-x: auto; margin-top: 13px; }
+.admin-table { width: 100%; border-collapse: collapse; text-align: left; }
+.admin-table th { padding: 12px 10px; border-bottom: 1px solid rgba(203,213,225,.15); color: #98a8bb; font-size: 9px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.admin-table td { min-width: 135px; padding: 10px; border-bottom: 1px solid rgba(203,213,225,.09); vertical-align: middle; }
+.admin-table td:first-child { min-width: 190px; }
+.admin-table td:last-child { min-width: 86px; }
+.admin-table input { width: 100%; min-width: 125px; min-height: 36px; padding: 0 9px; border: 1px solid rgba(203,213,225,.15); border-radius: 6px; outline: 0; background: #101c2a; color: #e7edf5; font-size: 10px; }
+.admin-table input:focus { border-color: rgba(143,180,223,.68); }
+.admin-student-email { color: #c5d2e0; font-size: 10px; overflow-wrap: anywhere; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+
+@media (max-width: 700px) {
+  .admin-page { padding: 24px 14px 45px; }
+  .admin-badge { margin-top: 30px; }
+  .admin-panel { padding: 16px 12px; }
+  .admin-panel-heading { align-items: flex-start; }
+  .admin-panel-heading h2 { font-size: 19px; }
+  .admin-table th,.admin-table td { padding-right: 7px; padding-left: 7px; }
+}
