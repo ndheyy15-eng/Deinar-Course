@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App.jsx";
 import { StudentProvider } from "./context/StudentContext.jsx";
 import "./styles/app.css";
+import './app.css';
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
