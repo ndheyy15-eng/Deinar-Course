@@ -26,6 +26,7 @@ export default function CourseDetailPage() {
   const subject = getSubject(subjectId);
   const selectedLevel = subject?.levels.find((item) => item.toLowerCase() === level);
   const [values, setValues] = useState({
+    fullName: "",
     lesson: "",
     description: "",
     address: "",
@@ -41,6 +42,15 @@ export default function CourseDetailPage() {
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const selectedLocation = locations.find((location) => location.value === values.location);
   const availableModes = selectedLocation?.modes ?? [];
+
+  useEffect(() => {
+    if (student.profile?.fullName) {
+      setValues((current) => ({
+        ...current,
+        fullName: current.fullName || student.profile.fullName,
+      }));
+    }
+  }, [student.profile]);
 
   useEffect(() => {
     if (!values.date) {
@@ -100,6 +110,10 @@ export default function CourseDetailPage() {
       setError("Sign in with your Supabase account and complete your profile before saving a booking.");
       return;
     }
+    if (!values.fullName.trim()) {
+      setError("Please enter your full name.");
+      return;
+    }
     if (availabilityLoading) {
       setError("Please wait while available session times are loading.");
       return;
@@ -112,6 +126,7 @@ export default function CourseDetailPage() {
     setBusy(true);
     const booking = {
       ...values,
+      fullName: values.fullName.trim(),
       subject: subject.name,
       level: selectedLevel,
       locationLabel: selectedLocation.label,
@@ -147,6 +162,15 @@ export default function CourseDetailPage() {
           <section className="booking-section">
             <div className="booking-section-heading">
               <span className="booking-step">01</span>
+              <div><span className="eyebrow"><i /> YOUR INFORMATION</span><h2>Tell us who you are</h2></div>
+            </div>
+            <label htmlFor="student-full-name">Full name</label>
+            <input id="student-full-name" name="fullName" type="text" value={values.fullName} onChange={(event) => update("fullName", event.target.value)} placeholder="Enter your full name" required minLength={2} maxLength={100} autoComplete="name" />
+          </section>
+
+          <section className="booking-section">
+            <div className="booking-section-heading">
+              <span className="booking-step">02</span>
               <div><span className="eyebrow"><i /> YOUR LEARNING GOALS</span><h2>What would you like to learn?</h2></div>
             </div>
             <label htmlFor="lesson-name">Topic or subject</label>
@@ -157,11 +181,11 @@ export default function CourseDetailPage() {
 
           <section className="booking-section">
             <div className="booking-section-heading">
-              <span className="booking-step">02</span>
+              <span className="booking-step">03</span>
               <div><span className="eyebrow"><i /> SESSION LOCATION</span><h2>Where are you located?</h2></div>
             </div>
             <label htmlFor="student-address">Full address</label>
-            <input id="student-address" name="address" value={values.address} onChange={(event) => update("address", event.target.value)} placeholder="Street, neighborhood, and nearby landmark" required maxLength={250} autoComplete="street-address" />
+            <input id="student-address" name="address" value={values.address} onChange={(event) => update("address", event.target.value)} placeholder="Street, neighborhood, and nearby landmark" required maxLength={300} />
             <label htmlFor="student-location">District / area</label>
             <select id="student-location" name="location" value={values.location} onChange={(event) => updateLocation(event.target.value)} required>
               <option value="" disabled>Select your district or area</option>
@@ -186,7 +210,7 @@ export default function CourseDetailPage() {
 
           <section className="booking-section">
             <div className="booking-section-heading">
-              <span className="booking-step">03</span>
+              <span className="booking-step">04</span>
               <div><span className="eyebrow"><i /> SESSION SCHEDULE</span><h2>Choose a session time</h2></div>
             </div>
             <div className="booking-schedule">
@@ -218,7 +242,7 @@ export default function CourseDetailPage() {
           <p>{selectedLevel} level</p>
           <div className="booking-summary-divider" />
           <span>Booking details</span>
-          <ul><li>Topic and learning goals</li><li>Address and session format</li><li>Session schedule</li></ul>
+          <ul><li>Full name and learning goals</li><li>Address and session format</li><li>Session schedule</li></ul>
         </aside>
       </div>
     </main>

@@ -53,6 +53,7 @@ export default function PaymentPendingPage() {
           <h2>{booking.subject}</h2>
           <p className="payment-level">{booking.level} level</p>
           <div className="payment-divider" />
+          <div className="payment-detail"><span>Full name</span><strong>{booking.fullName}</strong></div>
           <div className="payment-detail"><span>Topic</span><strong>{booking.lesson}</strong></div>
           <div className="payment-detail"><span>Date &amp; time</span><strong>{booking.date} · {booking.time}</strong></div>
           <div className="payment-detail"><span>Session format</span><strong>{booking.meetingMode}</strong></div>
